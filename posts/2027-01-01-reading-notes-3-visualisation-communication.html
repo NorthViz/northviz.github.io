@@ -1,0 +1,22 @@
+<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Reading Notes 3: Visualisation and Communication, from ggplot2 Layers to Reports · dataplotlab</title><style>body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;max-width:760px;margin:40px auto;padding:0 20px;line-height:1.75;color:#1f2328}a{color:#0969da;text-decoration:none}a:hover{text-decoration:underline}h1{font-size:28px}h2{font-size:20px;margin-top:32px}.meta{color:#656d76;font-size:14px}pre{background:#f6f8fa;padding:14px;border-radius:8px;overflow-x:auto;font-size:13px;line-height:1.5}.tag{background:#ddf4ff;border-radius:10px;padding:1px 8px;font-size:12px;margin-right:6px}footer{margin-top:48px;color:#656d76;font-size:13px;border-top:1px solid #d0d7de;padding-top:12px}</style></head><body><p><a href='../index.html'>← dataplotlab</a></p><h1>Reading Notes 3: Visualisation and Communication, from ggplot2 Layers to Reports</h1><p class='meta'>2027-01-01 <span class="tag">R</span><span class="tag">reading notes</span><span class="tag">visualisation</span></p><p>The visualisation chapters of R for Data Science and the applied chapters of R for the Rest of Us complement each other. The first explains the grammar: data, aesthetic mappings, geometric objects, scales, facets, and themes are separate layers that can be adjusted independently. The second shows what to do with that grammar in practice: custom themes, maps with geospatial data, effective tables, and reports that update when the data do.</p>
+
+<p>Exploratory and communicative graphics have opposite defaults. Exploration favours many quick plots, default scales, and tolerance for clutter, because the reader is the analyst. Communication favours one claim per figure, titles that state the conclusion, axis labels with units, readable legends, and deliberate export size and resolution. Confusing the two modes is the most common reason a correct analysis produces an unreadable figure.</p>
+
+<p>Parameterised reporting closes the loop. One Quarto or R Markdown template, rendered with different parameters for each site, group, or region, produces a consistent set of reports in which figures, tables, and numbers in the text all come from the same source. When the data are corrected, every output is regenerated rather than patched by hand.</p>
+
+<pre><code>
+library(ggplot2)
+library(magrittr)
+
+coverPlot &lt;- ggplot(plotData, aes(x = treatment, y = meanCover)) +
+  geom_col(width = 0.6) +
+  labs(
+    title = &quot;Mean cover is highest under the fertilised treatment&quot;,
+    x = &quot;Treatment&quot;,
+    y = &quot;Mean cover (%)&quot;) +
+  theme_minimal(base_size = 12)
+
+print(coverPlot)
+</code></pre>
+
+<p>Layers make a figure adjustable; a stated conclusion makes it readable; parameterised reports make it maintainable.</p><footer>dataplotlab · R data visualization and GIS</footer></body></html>

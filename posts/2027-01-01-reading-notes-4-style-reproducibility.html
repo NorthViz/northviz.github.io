@@ -1,0 +1,18 @@
+<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Reading Notes 4: Code Style and Reproducibility, the Google and tidyverse Guides · dataplotlab</title><style>body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;max-width:760px;margin:40px auto;padding:0 20px;line-height:1.75;color:#1f2328}a{color:#0969da;text-decoration:none}a:hover{text-decoration:underline}h1{font-size:28px}h2{font-size:20px;margin-top:32px}.meta{color:#656d76;font-size:14px}pre{background:#f6f8fa;padding:14px;border-radius:8px;overflow-x:auto;font-size:13px;line-height:1.5}.tag{background:#ddf4ff;border-radius:10px;padding:1px 8px;font-size:12px;margin-right:6px}footer{margin-top:48px;color:#656d76;font-size:13px;border-top:1px solid #d0d7de;padding-top:12px}</style></head><body><p><a href='../index.html'>← dataplotlab</a></p><h1>Reading Notes 4: Code Style and Reproducibility, the Google and tidyverse Guides</h1><p class='meta'>2027-01-01 <span class="tag">R</span><span class="tag">reading notes</span><span class="tag">code style</span></p><p>The Google R style guide and the tidyverse style guide agree on most points, because the Google guide is built on the tidyverse one. The shared core is simple: consistent naming, spaces around operators, short lines, one clear purpose per file, and formatting that a tool can enforce. Where they differ, the difference is usually a matter of house convention rather than correctness, which is precisely why a project should pick one convention and apply it everywhere.</p>
+
+<p>Style is not decoration. Consistent formatting makes diffs readable, makes review focus on logic instead of layout, and makes it obvious when a line has been edited by hand. Formatters such as styler can apply the rules automatically, and linters such as lintr can flag what formatting alone cannot catch. Both should be run before code is shared, not after a reviewer complains.</p>
+
+<p>Reproducibility completes the picture. Scripts and projects, rather than a saved workspace, define the state of an analysis; package versions are recorded with session information; and asking for help works best with a minimal reproducible example and the full error message. Code written this way can be rerun by someone else, on another machine, months later, and produce the same figure.</p>
+
+<pre><code>
+library(magrittr)
+
+sessionInfo()
+
+coverSummary &lt;- plotData %&gt;%
+  arrange(desc(meanCover))
+
+print(coverSummary)
+</code></pre>
+
+<p>Style rules are cheap to adopt early and expensive to retrofit. The same is true of reproducibility.</p><footer>dataplotlab · R data visualization and GIS</footer></body></html>
