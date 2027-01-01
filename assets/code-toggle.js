@@ -1,4 +1,11 @@
 document.addEventListener('DOMContentLoaded', function () {
+  document.querySelectorAll('article table').forEach(function (table) {
+    if (table.parentNode.classList.contains('table-wrap')) return;
+    var wrap = document.createElement('div');
+    wrap.className = 'table-wrap';
+    table.parentNode.insertBefore(wrap, table);
+    wrap.appendChild(table);
+  });
   document.querySelectorAll('article pre').forEach(function (pre) {
     var code = pre.querySelector('code');
     var isText = code && /language-text/.test(code.className);

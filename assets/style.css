@@ -53,9 +53,19 @@ p code,li code{background:var(--code);border:1px solid var(--line);border-radius
 blockquote{border-left:3px solid var(--amber);margin:20px 0;padding:2px 18px;color:var(--muted)}
 img{max-width:100%}
 article img{display:block;margin:22px auto;border:1px solid var(--line);border-radius:14px;background:#fff;padding:10px;box-shadow:var(--shadow)}
-article table{border-collapse:collapse;margin:18px 0;font-size:15px;display:block;max-width:100%;overflow-x:auto}
-article th,article td{border:1px solid var(--line);padding:7px 12px;text-align:left}
-article th{background:var(--chip)}
+.table-wrap{overflow-x:auto;margin:22px 0 8px;-webkit-overflow-scrolling:touch}
+article table{border-collapse:collapse;width:100%;min-width:640px;margin:0;font-size:15px;line-height:1.5;font-variant-numeric:tabular-nums}
+article th,article td{padding:9px 14px;text-align:center;white-space:nowrap;border:none}
+article th:first-child,article td:first-child{text-align:left;white-space:normal}
+article td:first-child{font-weight:600}
+article thead th{font-weight:700;vertical-align:bottom;border-top:2px solid var(--text);border-bottom:1px solid var(--text);padding-top:10px;padding-bottom:10px}
+article thead th span{display:block;font-weight:500;font-size:12.5px;color:var(--muted);margin-top:2px}
+article tbody tr{border-bottom:1px solid color-mix(in srgb,var(--line) 65%,transparent)}
+article tbody tr:last-child{border-bottom:2px solid var(--text)}
+article tbody tr:hover{background:color-mix(in srgb,var(--chip) 55%,transparent)}
+article th:nth-child(2),article td:nth-child(2){background:color-mix(in srgb,var(--chip) 45%,transparent)}
+.table-caption{color:var(--muted);font-size:13.5px;line-height:1.6;margin:0 0 20px}
+@media(max-width:640px){article table{font-size:14px;min-width:600px}article th,article td{padding:8px 10px}article th:first-child,article td:first-child{position:sticky;left:0;background:var(--surface);z-index:1;box-shadow:1px 0 0 var(--line)}}
 .codeblock{position:relative;margin:18px 0}
 .codeblock pre{margin:0}
 .codeToggle{position:absolute;top:8px;right:8px;z-index:2;border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:999px;padding:3px 12px;font-size:12.5px;font-weight:700;cursor:pointer;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
