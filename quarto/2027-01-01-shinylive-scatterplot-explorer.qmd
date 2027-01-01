@@ -1,0 +1,188 @@
+---
+title: "Shiny Without a Server: A Scatterplot Explorer with shinylive"
+date: 2027-01-01
+format:
+  html:
+    theme: none
+    embed-resources: true
+    toc: false
+execute:
+  warning: false
+  message: false
+---
+
+A Shiny app normally needs a server: an R process somewhere, listening for input changes and sending back new plots. That is fine inside an organisation, but it is a real barrier for a personal site. Static hosting such as GitHub Pages serves files, not R sessions.
+
+[shinylive](https://posit-dev.github.io/r-shinylive/) removes the server. It exports a Shiny app to a folder of static files — HTML, JavaScript, and WebAssembly — and the visitor's browser runs R itself through [webR](https://docs.r-wasm.org/webr/latest/), a build of R compiled to WebAssembly. The host only delivers files; all computation happens in the tab.
+
+This post takes two familiar static scatterplots, turns them into one interactive explorer, and deploys that explorer on this site with no server behind it.
+
+## Start with the static plots
+
+The first plot is the classic iris scatterplot: sepal length against sepal width, coloured by species.
+
+```{r}
+#| code-fold: true
+#| code-summary: "Show code"
+
+library(ggplot2)
+
+data("iris")
+head(iris)
+
+ggplot(iris, aes(Sepal.Length, Sepal.Width, color = Species)) +
+  geom_point(size = 3)
+```
+
+The second uses the `diamonds` data set from ggplot2: carat against price, coloured by cut.
+
+```{r}
+#| code-fold: true
+#| code-summary: "Show code"
+
+data(diamonds)
+head(diamonds)
+
+ggplot(data = diamonds, aes(x = carat, y = price, color = cut)) +
+  geom_point() +
+  ggtitle("Scatterplot of Carat and Price, by Type of Cut")
+```
+
+Both plots are good, and both immediately raise follow-up questions. In iris, do petal measurements separate the species more cleanly than sepal measurements? In diamonds, how much of the price spread at a given carat is explained by colour or clarity rather than cut? A static figure can only answer the question it was made for. An interactive one lets the reader ask the next question directly.
+
+## Turn the plots into a Shiny app
+
+The explorer below keeps the two data sets and exposes the choices a reader is most likely to change: the data set, the x and y variables, the colour grouping, point size, and opacity. The plotting code is the same ggplot2 code as above, with the variable names taken from the inputs instead of being fixed in the script.
+
+```{r}
+#| code-fold: true
+#| code-summary: "Show the app code"
+#| eval: false
+
+library(shiny)
+library(ggplot2)
+
+irisVars <- c("Sepal.Length", "Sepal.Width",
+  "Petal.Length", "Petal.Width")
+diamondsVars <- c("carat", "depth", "table", "price", "x", "y", "z")
+
+ui <- fluidPage(
+  titlePanel("Scatterplot explorer: iris and diamonds"),
+  sidebarLayout(
+    sidebarPanel(
+      selectInput("dataset", "Dataset",
+        choices = c("iris", "diamonds")),
+      selectInput("xVar", "X variable", choices = irisVars,
+        selected = "Sepal.Length"),
+      selectInput("yVar", "Y variable", choices = irisVars,
+        selected = "Sepal.Width"),
+      selectInput("colourVar", "Colour by",
+        choices = c("Species", "none"), selected = "Species"),
+      sliderInput("pointSize", "Point size",
+        min = 0.5, max = 5, value = 3, step = 0.5),
+      sliderInput("pointAlpha", "Point opacity",
+        min = 0.1, max = 1, value = 0.8, step = 0.1)
+    ),
+    mainPanel(
+      plotOutput("scatterPlot", height = "520px"),
+      verbatimTextOutput("dataHead")
+    )
+  )
+)
+
+server <- function(input, output, session) {
+  plotData <- reactive({
+    if (input$dataset == "iris") {
+      data("iris", envir = environment())
+      iris
+    } else {
+      diamonds
+    }
+  })
+
+  observeEvent(input$dataset, {
+    if (input$dataset == "iris") {
+      updateSelectInput(session, "xVar", choices = irisVars,
+        selected = "Sepal.Length")
+      updateSelectInput(session, "yVar", choices = irisVars,
+        selected = "Sepal.Width")
+      updateSelectInput(session, "colourVar",
+        choices = c("Species", "none"), selected = "Species")
+    } else {
+      updateSelectInput(session, "xVar", choices = diamondsVars,
+        selected = "carat")
+      updateSelectInput(session, "yVar", choices = diamondsVars,
+        selected = "price")
+      updateSelectInput(session, "colourVar",
+        choices = c("cut", "color", "clarity", "none"),
+        selected = "cut")
+    }
+  })
+
+  output$scatterPlot <- renderPlot({
+    df <- plotData()
+    req(input$xVar %in% names(df), input$yVar %in% names(df))
+    p <- ggplot(df, aes(x = .data[[input$xVar]],
+      y = .data[[input$yVar]]))
+    if (!is.null(input$colourVar) && input$colourVar != "none" &&
+        input$colourVar %in% names(df)) {
+      p <- p + geom_point(aes(colour = .data[[input$colourVar]]),
+        size = input$pointSize, alpha = input$pointAlpha) +
+        labs(colour = input$colourVar)
+    } else {
+      p <- p + geom_point(size = input$pointSize,
+        alpha = input$pointAlpha)
+    }
+    p + labs(
+      title = paste(input$yVar, "against", input$xVar),
+      subtitle = paste("Dataset:", input$dataset),
+      x = input$xVar, y = input$yVar) +
+      theme_minimal(base_size = 14)
+  })
+
+  output$dataHead <- renderPrint({
+    head(plotData())
+  })
+}
+
+shinyApp(ui = ui, server = server)
+```
+
+Two details are worth noting. First, the variable choices are updated when the data set changes, so the menus never offer a variable the current data does not have. Second, the plot uses the `.data[[ ]]` pronoun to map a chosen column name inside `aes()`, which is the tidy-evaluation-safe way to build a plot from strings.
+
+## Export it as static files
+
+With the app saved as `app.R` in its own folder, one call converts it:
+
+```{r}
+#| code-fold: true
+#| code-summary: "Show code"
+#| eval: false
+
+shinylive::export("scatter-explorer", "apps/scatter-explorer")
+```
+
+The export inspects which packages the app uses — here shiny and ggplot2 — and bundles the matching WebAssembly builds alongside the app code. The resulting folder is plain static files, so it can sit in a subpath of this site next to the posts. On this site the export runs in GitHub Actions whenever the app source changes, and the generated files are committed back to the repository; the blog itself stays a static Jekyll site.
+
+## Try it
+
+The app below is running entirely in your browser. The first load takes a while, because the browser downloads the WebAssembly build of R and the packages; after that, changing inputs re-runs the R code locally in the tab. Try switching iris to petal length against petal width, then diamonds to carat against price coloured by clarity.
+
+<iframe src="/apps/scatter-explorer/" title="Scatterplot explorer: iris and diamonds" style="width:100%;height:820px;border:1px solid var(--border, #8884);border-radius:8px;" loading="lazy"></iframe>
+
+If the embedded frame is cramped on a small screen, open the app on its own page: [Scatterplot explorer](/apps/scatter-explorer/).
+
+## What this is good for, and what it is not
+
+shinylive fits teaching material, package demos, and small data explorers — exactly the kind of thing a personal site wants to publish without paying for or maintaining a server. The trade-offs are equally clear. The first load is heavy. Only packages with WebAssembly builds are available, so an app depending on a package without one will not export cleanly. And because everything runs on the visitor's machine, there is nowhere to keep secrets, API keys, or a database connection; the app code and data are delivered to the browser.
+
+For an explorer built on public example data, none of those limits bite. Two static scatterplots became a small tool a reader can interrogate, hosted as files on a static site.
+
+## References
+
+- Posit. *shinylive: Run Shiny Applications in the Browser.* <https://posit-dev.github.io/r-shinylive/>
+- Posit. *shinylive Quarto extension.* <https://github.com/quarto-ext/shinylive>
+- webR project. *webR: R in the Browser.* <https://docs.r-wasm.org/webr/latest/>
+- Chang, W., et al. *shiny: Web Application Framework for R.* <https://shiny.posit.co/>
+- Wickham, H. *ggplot2: Elegant Graphics for Data Analysis.* Springer, 2016. <https://ggplot2.tidyverse.org/>
+- Fisher, R. A. (1936). The use of multiple measurements in taxonomic problems. *Annals of Eugenics*, 7(2), 179–188. The iris data.
