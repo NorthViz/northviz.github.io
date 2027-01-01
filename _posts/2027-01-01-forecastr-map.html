@@ -1,0 +1,764 @@
+---
+layout: post
+title: "Seven Forecast Maps for the United States: Introducing forecastR_map"
+date: 2027-01-01
+tags: [R, GIS, weather forecast, ggplot2, spatial maps]
+description: "Introducing forecastR_map: seven 24-hour U.S. forecast maps (precipitation, temperature, wind, PM2.5, and potential evaporation) from NOAA GFS and CAMS, with Alaska and Hawaii insets over a DEM hillshade basemap."
+permalink: /posts/2027-01-01-forecastr-map.html
+---
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+.display.math{display: block; text-align: center; margin: 0.5rem auto;}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+<style>article img{max-width:100%;height:auto}article figure{margin:18px 0}article figcaption{color:var(--muted);font-size:13.5px;margin-top:6px}</style>
+
+
+
+
+
+
+<p>A single precipitation map answers one question: where will it rain or snow? The next questions arrive immediately. How cold will it be, and where is the freezing line? Is the wind strong enough to matter? What is the air quality, and how much water is the atmosphere pulling back from the surface? <a href="https://github.com/NorthViz/forecastR_map">forecastR_map</a> is a small R project built around that sequence of questions. One script downloads public forecast data and draws seven 24-hour forecast maps for the United States — precipitation, mean, maximum and minimum temperature, wind, PM2.5, and potential evaporation — all in the same layout, over the same terrain basemap, so the maps can be read side by side.</p>
+<p>The example figures in this post come from the 00 UTC GFS run of 1 January 2027, covering 12 UTC on 1 January to 12 UTC on 2 January 2027. The figures are served directly from the project repository, so the post always shows the latest committed example set.</p>
+<h2 id="what-the-project-produces" class="anchored">What the project produces</h2>
+<div class="cell">
+<details class="code-fold">
+<summary>Show code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>mapSet <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">Map =</span> <span class="fu">c</span>(<span class="st">"Precipitation"</span>, <span class="st">"Temperature (mean)"</span>,</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Temperature (maximum)"</span>, <span class="st">"Temperature (minimum)"</span>,</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Wind"</span>, <span class="st">"PM2.5"</span>, <span class="st">"Potential evaporation"</span>),</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">Source =</span> <span class="fu">c</span>(<span class="st">"NOAA GFS"</span>, <span class="st">"NOAA GFS"</span>, <span class="st">"NOAA GFS"</span>, <span class="st">"NOAA GFS"</span>,</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">"NOAA GFS"</span>, <span class="st">"CAMS via Open-Meteo"</span>, <span class="st">"NOAA GFS"</span>),</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">Summary =</span> <span class="fu">c</span>(<span class="st">"24 h total, rain / sleet / snow"</span>,</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    <span class="st">"24 h mean of 3-hourly 2 m temperature"</span>,</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    <span class="st">"24 h maximum of 3-hourly 2 m temperature"</span>,</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>    <span class="st">"24 h minimum of 3-hourly 2 m temperature"</span>,</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>    <span class="st">"10 m wind at the middle of the period"</span>,</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>    <span class="st">"24 h mean concentration"</span>,</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>    <span class="st">"24 h mean potential evaporation rate"</span>),</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>  <span class="at">stringsAsFactors =</span> <span class="cn">FALSE</span></span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(mapSet)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display">
+<table class="caption-top">
+<colgroup>
+<col style="width: 26%">
+<col style="width: 24%">
+<col style="width: 49%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Map</th>
+<th style="text-align: left;">Source</th>
+<th style="text-align: left;">Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Precipitation</td>
+<td style="text-align: left;">NOAA GFS</td>
+<td style="text-align: left;">24 h total, rain / sleet / snow</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Temperature (mean)</td>
+<td style="text-align: left;">NOAA GFS</td>
+<td style="text-align: left;">24 h mean of 3-hourly 2 m temperature</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Temperature (maximum)</td>
+<td style="text-align: left;">NOAA GFS</td>
+<td style="text-align: left;">24 h maximum of 3-hourly 2 m temperature</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Temperature (minimum)</td>
+<td style="text-align: left;">NOAA GFS</td>
+<td style="text-align: left;">24 h minimum of 3-hourly 2 m temperature</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Wind</td>
+<td style="text-align: left;">NOAA GFS</td>
+<td style="text-align: left;">10 m wind at the middle of the period</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">PM2.5</td>
+<td style="text-align: left;">CAMS via Open-Meteo</td>
+<td style="text-align: left;">24 h mean concentration</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Potential evaporation</td>
+<td style="text-align: left;">NOAA GFS</td>
+<td style="text-align: left;">24 h mean potential evaporation rate</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>Everything is downloaded from the network at run time. There are no large data files to prepare by hand: the script fetches the forecast fields it needs, caches them under a dated folder, and reuses the cache on later runs for the same forecast cycle.</p>
+<h2 id="one-layout-for-every-map" class="anchored">One layout for every map</h2>
+<p>United States maps have a familiar layout problem. Alaska and Hawaii belong on the map, but at their true position and scale they either shrink the contiguous states into a corner or stretch the page beyond usefulness. The convention used by the <a href="https://usmap.dev/">usmap</a> package — and by most national weather maps — is to draw Alaska and Hawaii as shifted insets at the lower left, smaller than life and clearly not to scale.</p>
+<p>forecastR_map follows that convention, but implements it directly with sf and terra rather than depending on a mapping package. Each region is projected in its own Lambert conformal conic projection, then Alaska and Hawaii are scaled and translated into the empty ocean space at the lower left. The important detail is that the insets carry real data: the forecast fields and the terrain basemap are drawn for Alaska and Hawaii too, not just their outlines.</p>
+<p>Three other layout choices are shared by all seven maps:</p>
+<ul>
+<li>A DEM hillshade basemap, derived from WorldClim 2.1 elevation, sits under the forecast colours. Terrain explains a lot of weather — rain shadows, cold pools, downslope wind — and a faint hillshade lets the reader see that context without competing with the data.</li>
+<li>State boundaries and major-city labels give geographic reference without turning the map into an atlas page.</li>
+<li>Legends sit at the lower right, clear of the land area, with left-aligned labels on a fully transparent background. A legend that covers Florida or floats in a white box is a small thing, but it is the kind of small thing readers notice on every map.</li>
+</ul>
+<h2 id="data-sources" class="anchored">Data sources</h2>
+<p>Precipitation, temperature, wind, and potential evaporation come from the NOAA Global Forecast System (GFS) at 0.25 degree resolution, downloaded as GRIB2 through the NOMADS GRIB filter. The filter matters: instead of downloading whole forecast files, the script requests only the variables, levels, and geographic subregion it needs, which keeps each download small.</p>
+<p>PM2.5 is the exception. GFS does not carry particulate matter, so the air-quality map uses Copernicus Atmosphere Monitoring Service (CAMS) forecasts served by the Open-Meteo Air Quality API. The script batch-samples the API on a regular grid — finer over Hawaii, coarser over Alaska — and interpolates the samples into a smooth field. That makes the PM2.5 map a model field at coarser effective resolution than the GFS maps, not a map of station measurements, and the figure should be read that way.</p>
+<p>State boundaries come from the PublicaMundi MappingAPI GeoJSON, and elevation for the hillshade comes from WorldClim 2.1 at 30 arc-second resolution, downloaded and cached on first run.</p>
+<h2 id="the-seven-maps" class="anchored">The seven maps</h2>
+<h3 id="precipitation" class="anchored">Precipitation</h3>
+<p>Precipitation is classified into rain, sleet, and snow areas, with the 0 °C isotherm drawn over the top. The classification is what makes this more useful than a plain rainfall total: the same 10 mm means a wet commute, an ice problem, or a snow day depending on which side of the freezing line it falls.</p>
+<div id="fig-precipitation" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig">
+<div aria-describedby="fig-precipitation-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="https://raw.githubusercontent.com/NorthViz/forecastR_map/main/figures/precipitation.svg" class="img-fluid" style="width:100.0%">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-precipitation-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;1: 24-hour precipitation forecast, classified as rain, sleet, and snow, with the 0 °C isotherm.
+</figcaption>
+</figure>
+</div>
+<h3 id="temperature-mean-maximum-and-minimum" class="anchored">Temperature: mean, maximum, and minimum</h3>
+<p>The three temperature maps summarise 3-hourly 2 m temperature fields over the 24-hour period. Mean temperature describes the day as a whole; maximum and minimum describe its extremes, which is usually what people actually plan around. Keeping all three in the same colour scale and layout makes the diurnal range visible at a glance — compare the interior West on the maximum and minimum maps.</p>
+<div id="fig-temperature-mean" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig">
+<div aria-describedby="fig-temperature-mean-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="https://raw.githubusercontent.com/NorthViz/forecastR_map/main/figures/temperature-mean.svg" class="img-fluid" style="width:100.0%">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-temperature-mean-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;2: 24-hour mean 2 m temperature forecast.
+</figcaption>
+</figure>
+</div>
+<div id="fig-temperature-max" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig">
+<div aria-describedby="fig-temperature-max-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="https://raw.githubusercontent.com/NorthViz/forecastR_map/main/figures/temperature-max.svg" class="img-fluid" style="width:100.0%">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-temperature-max-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;3: 24-hour maximum 2 m temperature forecast.
+</figcaption>
+</figure>
+</div>
+<div id="fig-temperature-min" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig">
+<div aria-describedby="fig-temperature-min-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="https://raw.githubusercontent.com/NorthViz/forecastR_map/main/figures/temperature-min.svg" class="img-fluid" style="width:100.0%">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-temperature-min-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;4: 24-hour minimum 2 m temperature forecast.
+</figcaption>
+</figure>
+</div>
+<h3 id="wind" class="anchored">Wind</h3>
+<p>Wind speed is drawn as filled contours with arrows pointing downwind, taken at the middle of the 24-hour period. Speed alone would hide the pattern that matters — whether air is flowing onshore, downslope, or around a low — so the arrows carry the direction while the colour carries the strength.</p>
+<div id="fig-wind" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig">
+<div aria-describedby="fig-wind-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="https://raw.githubusercontent.com/NorthViz/forecastR_map/main/figures/wind.svg" class="img-fluid" style="width:100.0%">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-wind-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;5: 10 m wind forecast: speed as filled contours, direction as downwind arrows.
+</figcaption>
+</figure>
+</div>
+<h3 id="pm2.5" class="anchored">PM2.5</h3>
+<p>PM2.5 concentration is shown as a 24-hour mean in micrograms per cubic metre. PM2.5 is a useful choice for a national map because the concentration itself is comparable everywhere, even though national air-quality index scales differ. On a quiet winter day most of the country sits in a narrow low range, and the map is mostly a lesson in how clean the air is away from cities and stagnant valleys.</p>
+<div id="fig-pm25" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig">
+<div aria-describedby="fig-pm25-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="https://raw.githubusercontent.com/NorthViz/forecastR_map/main/figures/pm25.svg" class="img-fluid" style="width:100.0%">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-pm25-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;6: 24-hour mean PM2.5 forecast from CAMS via the Open-Meteo Air Quality API.
+</figcaption>
+</figure>
+</div>
+<h3 id="potential-evaporation" class="anchored">Potential evaporation</h3>
+<p>Potential evaporation is the map most readers will not have seen before. The GFS potential evaporation rate field (PEVPR) is an energy flux in W/m²; dividing by the latent heat of vaporisation (2.45 MJ/kg) converts it to a water depth per day:</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Show code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>evapMmPerDay <span class="ot">&lt;-</span> pevprWattsPerM2 <span class="sc">*</span> <span class="dv">86400</span> <span class="sc">/</span> <span class="dv">2450000</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+</div>
+<p>The legend is shortened to “Poten. evap. (mm/d)” so it stays inside its corner. One caveat is worth stating plainly: this is potential evaporation under the model’s surface scheme, not actual evapotranspiration and not a Penman–Monteith reference ET. It describes how much water the atmosphere could take, which is exactly the quantity that matters for thinking about drying, irrigation demand, and fire weather.</p>
+<div id="fig-evaporation" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig">
+<div aria-describedby="fig-evaporation-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="https://raw.githubusercontent.com/NorthViz/forecastR_map/main/figures/evaporation.svg" class="img-fluid" style="width:100.0%">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-evaporation-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;7: 24-hour mean potential evaporation forecast, converted from the GFS PEVPR field to mm/day.
+</figcaption>
+</figure>
+</div>
+<h2 id="running-it" class="anchored">Running it</h2>
+<p>The whole set is produced by one script, <code>scripts/forecastR-map.R</code>. Open the project in RStudio so the working directory is the project root, set the forecast date and model cycle at the top, and run it:</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Show code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(dplyr)</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(ggplot2)</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(jsonlite)</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(png)</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(sf)</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(terra)</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>forecastDate <span class="ot">&lt;-</span> <span class="fu">as.Date</span>(<span class="st">"2027-01-01"</span>)</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>initCycle <span class="ot">&lt;-</span> <span class="dv">0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+</div>
+<p>Each figure is shown with <code>print</code> and saved under <code>figures/</code> as both PNG and SVG. The code follows a consistent house style: scripts start with a blank line, packages are loaded together at the top, pipelines use <code>%&gt;%</code>, variables use lowerCamelCase, and exporting is written out explicitly rather than hidden inside a helper.</p>
+<h2 id="what-it-is-and-what-it-is-not" class="anchored">What it is, and what it is not</h2>
+<p>forecastR_map is a visualisation project, not a forecast service. It draws one model run at a time, for one 24-hour window, and the example figures are a snapshot rather than a live feed. The PM2.5 field is coarser than the GFS fields, the Alaska and Hawaii insets are deliberately not to scale, and potential evaporation is a model diagnostic rather than a measurement.</p>
+<p>Within those limits, the project does the job it was built for: seven comparable national maps from public data, in one script, with a layout that stays out of the data’s way. The code and the example figures are on GitHub: <a href="https://github.com/NorthViz/forecastR_map">NorthViz/forecastR_map</a>.</p>
+<h2 id="references" class="anchored">References</h2>
+<ul>
+<li>National Centers for Environmental Prediction. <em>Global Forecast System (GFS).</em> NOAA. <a href="https://www.ncei.noaa.gov/products/weather-climate-models/global-forecast" class="uri">https://www.ncei.noaa.gov/products/weather-climate-models/global-forecast</a></li>
+<li>NOAA NOMADS. <em>GRIB filter service.</em> <a href="https://nomads.ncep.noaa.gov/" class="uri">https://nomads.ncep.noaa.gov/</a></li>
+<li>Copernicus Atmosphere Monitoring Service (CAMS). <em>Global atmospheric composition forecasts.</em> ECMWF. <a href="https://atmosphere.copernicus.eu/" class="uri">https://atmosphere.copernicus.eu/</a></li>
+<li>Open-Meteo. <em>Air Quality API.</em> <a href="https://open-meteo.com/en/docs/air-quality-api" class="uri">https://open-meteo.com/en/docs/air-quality-api</a></li>
+<li>Fick, S. E., &amp; Hijmans, R. J. (2017). WorldClim 2: new 1-km spatial resolution climate surfaces for global land areas. <em>International Journal of Climatology</em>, 37(12), 4302–4315. <a href="https://doi.org/10.1002/joc.5086" class="uri">https://doi.org/10.1002/joc.5086</a></li>
+<li>Di Lorenzo, P. <em>usmap: US Maps Including Alaska and Hawaii.</em> <a href="https://usmap.dev/" class="uri">https://usmap.dev/</a></li>
+<li>PublicaMundi. <em>MappingAPI: US states GeoJSON.</em> <a href="https://github.com/PublicaMundi/MappingAPI" class="uri">https://github.com/PublicaMundi/MappingAPI</a></li>
+<li>Wickham, H. <em>ggplot2: Elegant Graphics for Data Analysis.</em> Springer, 2016. <a href="https://ggplot2.tidyverse.org/" class="uri">https://ggplot2.tidyverse.org/</a></li>
+<li>Pebesma, E. (2018). Simple Features for R: standardized support for spatial vector data. <em>The R Journal</em>, 10(1), 439–446. <a href="https://doi.org/10.32614/RJ-2018-009" class="uri">https://doi.org/10.32614/RJ-2018-009</a></li>
+<li>Hijmans, R. J. <em>terra: Spatial Data Analysis.</em> <a href="https://rspatial.org/" class="uri">https://rspatial.org/</a></li>
+</ul>
+
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const tabsets =  window.document.querySelectorAll(".panel-tabset-tabby")
+    tabsets.forEach(function(tabset) {
+      const tabby = new Tabby('#' + tabset.id);
+    });
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'light-border',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+
+
+
+

@@ -1,0 +1,149 @@
+---
+title: "Seven Forecast Maps for the United States: Introducing forecastR_map"
+date: 2027-01-01
+format:
+  html:
+    theme: none
+    embed-resources: false
+    toc: false
+execute:
+  warning: false
+  message: false
+---
+
+A single precipitation map answers one question: where will it rain or snow? The next questions arrive immediately. How cold will it be, and where is the freezing line? Is the wind strong enough to matter? What is the air quality, and how much water is the atmosphere pulling back from the surface? [forecastR_map](https://github.com/NorthViz/forecastR_map) is a small R project built around that sequence of questions. One script downloads public forecast data and draws seven 24-hour forecast maps for the United States — precipitation, mean, maximum and minimum temperature, wind, PM2.5, and potential evaporation — all in the same layout, over the same terrain basemap, so the maps can be read side by side.
+
+The example figures in this post come from the 00 UTC GFS run of 1 January 2027, covering 12 UTC on 1 January to 12 UTC on 2 January 2027. The figures are served directly from the project repository, so the post always shows the latest committed example set.
+
+## What the project produces
+
+```{r}
+#| code-fold: true
+#| code-summary: "Show code"
+
+mapSet <- data.frame(
+  Map = c("Precipitation", "Temperature (mean)",
+    "Temperature (maximum)", "Temperature (minimum)",
+    "Wind", "PM2.5", "Potential evaporation"),
+  Source = c("NOAA GFS", "NOAA GFS", "NOAA GFS", "NOAA GFS",
+    "NOAA GFS", "CAMS via Open-Meteo", "NOAA GFS"),
+  Summary = c("24 h total, rain / sleet / snow",
+    "24 h mean of 3-hourly 2 m temperature",
+    "24 h maximum of 3-hourly 2 m temperature",
+    "24 h minimum of 3-hourly 2 m temperature",
+    "10 m wind at the middle of the period",
+    "24 h mean concentration",
+    "24 h mean potential evaporation rate"),
+  stringsAsFactors = FALSE
+)
+knitr::kable(mapSet)
+```
+
+Everything is downloaded from the network at run time. There are no large data files to prepare by hand: the script fetches the forecast fields it needs, caches them under a dated folder, and reuses the cache on later runs for the same forecast cycle.
+
+## One layout for every map
+
+United States maps have a familiar layout problem. Alaska and Hawaii belong on the map, but at their true position and scale they either shrink the contiguous states into a corner or stretch the page beyond usefulness. The convention used by the [usmap](https://usmap.dev/) package — and by most national weather maps — is to draw Alaska and Hawaii as shifted insets at the lower left, smaller than life and clearly not to scale.
+
+forecastR_map follows that convention, but implements it directly with sf and terra rather than depending on a mapping package. Each region is projected in its own Lambert conformal conic projection, then Alaska and Hawaii are scaled and translated into the empty ocean space at the lower left. The important detail is that the insets carry real data: the forecast fields and the terrain basemap are drawn for Alaska and Hawaii too, not just their outlines.
+
+Three other layout choices are shared by all seven maps:
+
+- A DEM hillshade basemap, derived from WorldClim 2.1 elevation, sits under the forecast colours. Terrain explains a lot of weather — rain shadows, cold pools, downslope wind — and a faint hillshade lets the reader see that context without competing with the data.
+- State boundaries and major-city labels give geographic reference without turning the map into an atlas page.
+- Legends sit at the lower right, clear of the land area, with left-aligned labels on a fully transparent background. A legend that covers Florida or floats in a white box is a small thing, but it is the kind of small thing readers notice on every map.
+
+## Data sources
+
+Precipitation, temperature, wind, and potential evaporation come from the NOAA Global Forecast System (GFS) at 0.25 degree resolution, downloaded as GRIB2 through the NOMADS GRIB filter. The filter matters: instead of downloading whole forecast files, the script requests only the variables, levels, and geographic subregion it needs, which keeps each download small.
+
+PM2.5 is the exception. GFS does not carry particulate matter, so the air-quality map uses Copernicus Atmosphere Monitoring Service (CAMS) forecasts served by the Open-Meteo Air Quality API. The script batch-samples the API on a regular grid — finer over Hawaii, coarser over Alaska — and interpolates the samples into a smooth field. That makes the PM2.5 map a model field at coarser effective resolution than the GFS maps, not a map of station measurements, and the figure should be read that way.
+
+State boundaries come from the PublicaMundi MappingAPI GeoJSON, and elevation for the hillshade comes from WorldClim 2.1 at 30 arc-second resolution, downloaded and cached on first run.
+
+## The seven maps
+
+### Precipitation
+
+Precipitation is classified into rain, sleet, and snow areas, with the 0 °C isotherm drawn over the top. The classification is what makes this more useful than a plain rainfall total: the same 10 mm means a wet commute, an ice problem, or a snow day depending on which side of the freezing line it falls.
+
+![24-hour precipitation forecast, classified as rain, sleet, and snow, with the 0 °C isotherm.](https://raw.githubusercontent.com/NorthViz/forecastR_map/main/figures/precipitation.svg){#fig-precipitation width="100%"}
+
+### Temperature: mean, maximum, and minimum
+
+The three temperature maps summarise 3-hourly 2 m temperature fields over the 24-hour period. Mean temperature describes the day as a whole; maximum and minimum describe its extremes, which is usually what people actually plan around. Keeping all three in the same colour scale and layout makes the diurnal range visible at a glance — compare the interior West on the maximum and minimum maps.
+
+![24-hour mean 2 m temperature forecast.](https://raw.githubusercontent.com/NorthViz/forecastR_map/main/figures/temperature-mean.svg){#fig-temperature-mean width="100%"}
+
+![24-hour maximum 2 m temperature forecast.](https://raw.githubusercontent.com/NorthViz/forecastR_map/main/figures/temperature-max.svg){#fig-temperature-max width="100%"}
+
+![24-hour minimum 2 m temperature forecast.](https://raw.githubusercontent.com/NorthViz/forecastR_map/main/figures/temperature-min.svg){#fig-temperature-min width="100%"}
+
+### Wind
+
+Wind speed is drawn as filled contours with arrows pointing downwind, taken at the middle of the 24-hour period. Speed alone would hide the pattern that matters — whether air is flowing onshore, downslope, or around a low — so the arrows carry the direction while the colour carries the strength.
+
+![10 m wind forecast: speed as filled contours, direction as downwind arrows.](https://raw.githubusercontent.com/NorthViz/forecastR_map/main/figures/wind.svg){#fig-wind width="100%"}
+
+### PM2.5
+
+PM2.5 concentration is shown as a 24-hour mean in micrograms per cubic metre. PM2.5 is a useful choice for a national map because the concentration itself is comparable everywhere, even though national air-quality index scales differ. On a quiet winter day most of the country sits in a narrow low range, and the map is mostly a lesson in how clean the air is away from cities and stagnant valleys.
+
+![24-hour mean PM2.5 forecast from CAMS via the Open-Meteo Air Quality API.](https://raw.githubusercontent.com/NorthViz/forecastR_map/main/figures/pm25.svg){#fig-pm25 width="100%"}
+
+### Potential evaporation
+
+Potential evaporation is the map most readers will not have seen before. The GFS potential evaporation rate field (PEVPR) is an energy flux in W/m²; dividing by the latent heat of vaporisation (2.45 MJ/kg) converts it to a water depth per day:
+
+```{r}
+#| code-fold: true
+#| code-summary: "Show code"
+#| eval: false
+
+evapMmPerDay <- pevprWattsPerM2 * 86400 / 2450000
+```
+
+The legend is shortened to "Poten. evap. (mm/d)" so it stays inside its corner. One caveat is worth stating plainly: this is potential evaporation under the model's surface scheme, not actual evapotranspiration and not a Penman–Monteith reference ET. It describes how much water the atmosphere could take, which is exactly the quantity that matters for thinking about drying, irrigation demand, and fire weather.
+
+![24-hour mean potential evaporation forecast, converted from the GFS PEVPR field to mm/day.](https://raw.githubusercontent.com/NorthViz/forecastR_map/main/figures/evaporation.svg){#fig-evaporation width="100%"}
+
+## Running it
+
+The whole set is produced by one script, `scripts/forecastR-map.R`. Open the project in RStudio so the working directory is the project root, set the forecast date and model cycle at the top, and run it:
+
+```{r}
+#| code-fold: true
+#| code-summary: "Show code"
+#| eval: false
+
+library(dplyr)
+library(ggplot2)
+library(jsonlite)
+library(png)
+library(sf)
+library(terra)
+
+forecastDate <- as.Date("2027-01-01")
+initCycle <- 0
+```
+
+Each figure is shown with `print` and saved under `figures/` as both PNG and SVG. The code follows a consistent house style: scripts start with a blank line, packages are loaded together at the top, pipelines use `%>%`, variables use lowerCamelCase, and exporting is written out explicitly rather than hidden inside a helper.
+
+## What it is, and what it is not
+
+forecastR_map is a visualisation project, not a forecast service. It draws one model run at a time, for one 24-hour window, and the example figures are a snapshot rather than a live feed. The PM2.5 field is coarser than the GFS fields, the Alaska and Hawaii insets are deliberately not to scale, and potential evaporation is a model diagnostic rather than a measurement.
+
+Within those limits, the project does the job it was built for: seven comparable national maps from public data, in one script, with a layout that stays out of the data's way. The code and the example figures are on GitHub: [NorthViz/forecastR_map](https://github.com/NorthViz/forecastR_map).
+
+## References
+
+- National Centers for Environmental Prediction. *Global Forecast System (GFS).* NOAA. <https://www.ncei.noaa.gov/products/weather-climate-models/global-forecast>
+- NOAA NOMADS. *GRIB filter service.* <https://nomads.ncep.noaa.gov/>
+- Copernicus Atmosphere Monitoring Service (CAMS). *Global atmospheric composition forecasts.* ECMWF. <https://atmosphere.copernicus.eu/>
+- Open-Meteo. *Air Quality API.* <https://open-meteo.com/en/docs/air-quality-api>
+- Fick, S. E., & Hijmans, R. J. (2017). WorldClim 2: new 1-km spatial resolution climate surfaces for global land areas. *International Journal of Climatology*, 37(12), 4302–4315. <https://doi.org/10.1002/joc.5086>
+- Di Lorenzo, P. *usmap: US Maps Including Alaska and Hawaii.* <https://usmap.dev/>
+- PublicaMundi. *MappingAPI: US states GeoJSON.* <https://github.com/PublicaMundi/MappingAPI>
+- Wickham, H. *ggplot2: Elegant Graphics for Data Analysis.* Springer, 2016. <https://ggplot2.tidyverse.org/>
+- Pebesma, E. (2018). Simple Features for R: standardized support for spatial vector data. *The R Journal*, 10(1), 439–446. <https://doi.org/10.32614/RJ-2018-009>
+- Hijmans, R. J. *terra: Spatial Data Analysis.* <https://rspatial.org/>
