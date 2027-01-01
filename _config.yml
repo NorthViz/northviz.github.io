@@ -1,0 +1,8 @@
+title: dataplotlab
+description: R data visualization and GIS. Turning ecological and environmental data into figures that are readable, reproducible, and ready to publish.
+url: "https://dataplotlab.github.io"
+markdown: kramdown
+highlighter: rouge
+permalink: /posts/:year-:month-:day-:title.html
+exclude:
+  - posts

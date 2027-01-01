@@ -1,0 +1,75 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<svg xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' width='576.00pt' height='360.00pt' viewBox='0 0 576.00 360.00'>
+<g class='svglite'>
+<defs>
+  <style type='text/css'><![CDATA[
+    .svglite line, .svglite polyline, .svglite polygon, .svglite path, .svglite rect, .svglite circle {
+      fill: none;
+      stroke: #000000;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-miterlimit: 10.00;
+    }
+    .svglite text {
+      white-space: pre;
+    }
+    .svglite g.glyphgroup path {
+      fill: inherit;
+      stroke: none;
+    }
+  ]]></style>
+</defs>
+<rect width='100%' height='100%' style='stroke: none; fill: #FFFFFF;'/>
+<defs>
+  <clipPath id='cpMC4wMHw1NzYuMDB8MC4wMHwzNjAuMDA='>
+    <rect x='0.00' y='0.00' width='576.00' height='360.00' />
+  </clipPath>
+</defs>
+<g clip-path='url(#cpMC4wMHw1NzYuMDB8MC4wMHwzNjAuMDA=)'>
+<rect x='0.00' y='0.00' width='576.00' height='360.00' style='stroke-width: 1.16; stroke: none; fill: #FFFFFF;' />
+</g>
+<defs>
+  <clipPath id='cpMzcuODF8NTcwLjAyfDQyLjY2fDMyNS40Mg=='>
+    <rect x='37.81' y='42.66' width='532.21' height='282.76' />
+  </clipPath>
+</defs>
+<g clip-path='url(#cpMzcuODF8NTcwLjAyfDQyLjY2fDMyNS40Mg==)'>
+<polyline points='37.81,267.36 570.02,267.36 ' style='stroke-width: 0.58; stroke: #EBEBEB; stroke-linecap: butt;' />
+<polyline points='37.81,176.95 570.02,176.95 ' style='stroke-width: 0.58; stroke: #EBEBEB; stroke-linecap: butt;' />
+<polyline points='37.81,86.53 570.02,86.53 ' style='stroke-width: 0.58; stroke: #EBEBEB; stroke-linecap: butt;' />
+<polyline points='37.81,312.57 570.02,312.57 ' style='stroke-width: 1.16; stroke: #EBEBEB; stroke-linecap: butt;' />
+<polyline points='37.81,222.15 570.02,222.15 ' style='stroke-width: 1.16; stroke: #EBEBEB; stroke-linecap: butt;' />
+<polyline points='37.81,131.74 570.02,131.74 ' style='stroke-width: 1.16; stroke: #EBEBEB; stroke-linecap: butt;' />
+<polyline points='137.60,325.42 137.60,42.66 ' style='stroke-width: 1.16; stroke: #EBEBEB; stroke-linecap: butt;' />
+<polyline points='303.92,325.42 303.92,42.66 ' style='stroke-width: 1.16; stroke: #EBEBEB; stroke-linecap: butt;' />
+<polyline points='470.23,325.42 470.23,42.66 ' style='stroke-width: 1.16; stroke: #EBEBEB; stroke-linecap: butt;' />
+<rect x='91.86' y='114.86' width='91.47' height='197.71' style='stroke-width: 1.16; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #F8766D; fill-opacity: 0.85;' />
+<rect x='258.18' y='92.59' width='91.47' height='219.98' style='stroke-width: 1.16; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #00BA38; fill-opacity: 0.85;' />
+<rect x='424.50' y='61.30' width='91.47' height='251.27' style='stroke-width: 1.16; stroke: none; stroke-linecap: butt; stroke-linejoin: miter; fill: #619CFF; fill-opacity: 0.85;' />
+<polyline points='122.63,109.09 152.57,109.09 ' style='stroke-width: 1.71; stroke-linecap: butt;' />
+<polyline points='137.60,109.09 137.60,120.64 ' style='stroke-width: 1.71; stroke-linecap: butt;' />
+<polyline points='122.63,120.64 152.57,120.64 ' style='stroke-width: 1.71; stroke-linecap: butt;' />
+<polyline points='288.95,87.26 318.89,87.26 ' style='stroke-width: 1.71; stroke-linecap: butt;' />
+<polyline points='303.92,87.26 303.92,97.91 ' style='stroke-width: 1.71; stroke-linecap: butt;' />
+<polyline points='288.95,97.91 318.89,97.91 ' style='stroke-width: 1.71; stroke-linecap: butt;' />
+<polyline points='455.26,55.52 485.20,55.52 ' style='stroke-width: 1.71; stroke-linecap: butt;' />
+<polyline points='470.23,55.52 470.23,67.08 ' style='stroke-width: 1.71; stroke-linecap: butt;' />
+<polyline points='455.26,67.08 485.20,67.08 ' style='stroke-width: 1.71; stroke-linecap: butt;' />
+<text x='137.60' y='99.93' text-anchor='middle' style='font-size: 11.38px; font-family: "DejaVu Sans";' textLength='38.42px' lengthAdjust='spacingAndGlyphs'>n = 30</text>
+<text x='303.92' y='77.66' text-anchor='middle' style='font-size: 11.38px; font-family: "DejaVu Sans";' textLength='38.42px' lengthAdjust='spacingAndGlyphs'>n = 30</text>
+<text x='470.23' y='46.37' text-anchor='middle' style='font-size: 11.38px; font-family: "DejaVu Sans";' textLength='38.42px' lengthAdjust='spacingAndGlyphs'>n = 30</text>
+</g>
+<g clip-path='url(#cpMC4wMHw1NzYuMDB8MC4wMHwzNjAuMDA=)'>
+<text x='32.43' y='316.06' text-anchor='end' style='font-size: 9.60px;fill: #4D4D4D; font-family: "DejaVu Sans";' textLength='6.11px' lengthAdjust='spacingAndGlyphs'>0</text>
+<text x='32.43' y='225.65' text-anchor='end' style='font-size: 9.60px;fill: #4D4D4D; font-family: "DejaVu Sans";' textLength='12.22px' lengthAdjust='spacingAndGlyphs'>20</text>
+<text x='32.43' y='135.24' text-anchor='end' style='font-size: 9.60px;fill: #4D4D4D; font-family: "DejaVu Sans";' textLength='12.22px' lengthAdjust='spacingAndGlyphs'>40</text>
+<text x='137.60' y='337.79' text-anchor='middle' style='font-size: 9.60px;fill: #4D4D4D; font-family: "DejaVu Sans";' textLength='34.70px' lengthAdjust='spacingAndGlyphs'>Control</text>
+<text x='303.92' y='337.79' text-anchor='middle' style='font-size: 9.60px;fill: #4D4D4D; font-family: "DejaVu Sans";' textLength='41.30px' lengthAdjust='spacingAndGlyphs'>Nitrogen</text>
+<text x='470.23' y='337.79' text-anchor='middle' style='font-size: 9.60px;fill: #4D4D4D; font-family: "DejaVu Sans";' textLength='97.09px' lengthAdjust='spacingAndGlyphs'>NitrogenPhosphorus</text>
+<text x='303.92' y='351.52' text-anchor='middle' style='font-size: 12.00px; font-family: "DejaVu Sans";' textLength='61.08px' lengthAdjust='spacingAndGlyphs'>Treatment</text>
+<text transform='translate(14.73,184.04) rotate(-90.00)' text-anchor='middle' style='font-size: 12.00px; font-family: "DejaVu Sans";' textLength='94.50px' lengthAdjust='spacingAndGlyphs'>Mean cover (%)</text>
+<text x='37.81' y='34.19' style='font-size: 12.00px; font-family: "DejaVu Sans";' textLength='363.08px' lengthAdjust='spacingAndGlyphs'>Mean cover with standard error; n is quadrats per treatment</text>
+<text x='37.81' y='16.47' style='font-size: 14.40px; font-family: "DejaVu Sans";' textLength='354.52px' lengthAdjust='spacingAndGlyphs'>Grouped summary straight from the tidy pipeline</text>
+</g>
+</g>
+</svg>
