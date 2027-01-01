@@ -1,0 +1,19 @@
+<!DOCTYPE html><html lang='zh-CN'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>群落组成画成星图：CompStellation 与排序盲区 · dataplotlab</title><style>body{font-family:-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;max-width:760px;margin:40px auto;padding:0 20px;line-height:1.75;color:#1f2328}a{color:#0969da;text-decoration:none}a:hover{text-decoration:underline}h1{font-size:28px}h2{font-size:20px;margin-top:32px}.meta{color:#656d76;font-size:14px}pre{background:#f6f8fa;padding:14px;border-radius:8px;overflow-x:auto;font-size:13px;line-height:1.5}.tag{background:#ddf4ff;border-radius:10px;padding:1px 8px;font-size:12px;margin-right:6px}footer{margin-top:48px;color:#656d76;font-size:13px;border-top:1px solid #d0d7de;padding-top:12px}</style></head><body><p><a href='../index.html'>← dataplotlab</a></p><h1>群落组成画成星图：CompStellation 与排序盲区</h1><p class='meta'>2027-01-01 <span class="tag">R</span><span class="tag">群落生态</span><span class="tag">排序</span></p><p>NMDS 和 PCoA 只看前两轴是习惯，也是盲区。组间分离若落在第三、四轴，两轴图上就是一团浆糊。</p>
+
+<p>CompStellation 的排序星图把每组中心在多个轴上的位置摊成辐条，一次看多轴。类群星图则看各组优势类群的相对多度组成，宽表可直接喂。</p>
+
+<p>读图有三条纪律：径向轴做过平移，半径与得分不成比例，看刻度原始值；多边形面积随辐条顺序变，只逐辐条比；图是描述性的，组间差异结论配 adonis2 检验。</p>
+
+<pre><code>
+
+library(CompStellation)
+library(magrittr)
+
+taxaPlot &lt;- plot_taxa_star(
+  communityTable,
+  group = &quot;treatment&quot;)
+
+print(taxaPlot)
+</code></pre>
+
+<p>植物群落样方表走 vegan 宽表路径即可。星图负责看清结构，检验负责下结论，分工别混。</p><footer>dataplotlab · R 数据可视化与 GIS</footer></body></html>

@@ -1,0 +1,18 @@
+<!DOCTYPE html><html lang='zh-CN'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>一格太极装两套数据：ggtaichi 双源对照热图 · dataplotlab</title><style>body{font-family:-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;max-width:760px;margin:40px auto;padding:0 20px;line-height:1.75;color:#1f2328}a{color:#0969da;text-decoration:none}a:hover{text-decoration:underline}h1{font-size:28px}h2{font-size:20px;margin-top:32px}.meta{color:#656d76;font-size:14px}pre{background:#f6f8fa;padding:14px;border-radius:8px;overflow-x:auto;font-size:13px;line-height:1.5}.tag{background:#ddf4ff;border-radius:10px;padding:1px 8px;font-size:12px;margin-right:6px}footer{margin-top:48px;color:#656d76;font-size:13px;border-top:1px solid #d0d7de;padding-top:12px}</style></head><body><p><a href='../index.html'>← dataplotlab</a></p><h1>一格太极装两套数据：ggtaichi 双源对照热图</h1><p class='meta'>2027-01-01 <span class="tag">R</span><span class="tag">热图</span><span class="tag">ggplot2</span></p><p>两套数据同网格对照，常见做法是分面成两张热图，眼睛来回跳。ggtaichi 把每格换成太极符号，一鱼一源，同一格内直接比。</p>
+
+<p>同单位时开共标尺共图例，颜色深浅可比；不同单位就别硬共，先想清比的是差、比值还是各自分布。包里还有误读检查和空模型 line-up：把真图混进打乱配对的空图里，结构若强不过噪声，图再漂亮也别下结论。</p>
+
+<pre><code>
+
+library(ggplot2)
+library(ggtaichi)
+
+taichiPlot &lt;- ggplot(siteData, aes(x = month, y = depthLayer)) +
+  geom_taichi(aes(yin = upstreamOxygen, yang = bridgeOxygen),
+    shared_limits = TRUE, shared_legend = TRUE) +
+  theme_taichi()
+
+print(taichiPlot)
+</code></pre>
+
+<p>上下游断面逐月溶解氧、处理前后同一样方、模型预测与实测，这类成对数据都适合。先校准眼睛，再读结构。</p><footer>dataplotlab · R 数据可视化与 GIS</footer></body></html>
