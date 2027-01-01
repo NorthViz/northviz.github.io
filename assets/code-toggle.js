@@ -1,5 +1,8 @@
 document.addEventListener('DOMContentLoaded', function () {
   document.querySelectorAll('article pre').forEach(function (pre) {
+    var code = pre.querySelector('code');
+    var isText = code && /language-text/.test(code.className);
+    var noun = isText ? 'text' : 'code';
     var wrap = document.createElement('div');
     wrap.className = 'codeblock';
     pre.parentNode.insertBefore(wrap, pre);
@@ -7,12 +10,12 @@ document.addEventListener('DOMContentLoaded', function () {
     var btn = document.createElement('button');
     btn.className = 'codeToggle';
     btn.type = 'button';
-    btn.textContent = 'Hide code';
+    btn.textContent = 'Hide ' + noun;
     btn.setAttribute('aria-expanded', 'true');
     btn.onclick = function () {
       var hidden = pre.style.display === 'none';
       pre.style.display = hidden ? '' : 'none';
-      btn.textContent = hidden ? 'Hide code' : 'Show code';
+      btn.textContent = (hidden ? 'Hide ' : 'Show ') + noun;
       btn.setAttribute('aria-expanded', hidden ? 'true' : 'false');
     };
     wrap.insertBefore(btn, pre);

@@ -53,7 +53,7 @@ p code,li code{background:var(--code);border:1px solid var(--line);border-radius
 blockquote{border-left:3px solid var(--amber);margin:20px 0;padding:2px 18px;color:var(--muted)}
 img{max-width:100%}
 article img{display:block;margin:22px auto;border:1px solid var(--line);border-radius:14px;background:#fff;padding:10px;box-shadow:var(--shadow)}
-article table{border-collapse:collapse;margin:18px 0;font-size:15px}
+article table{border-collapse:collapse;margin:18px 0;font-size:15px;display:block;max-width:100%;overflow-x:auto}
 article th,article td{border:1px solid var(--line);padding:7px 12px;text-align:left}
 article th{background:var(--chip)}
 .codeblock{position:relative;margin:18px 0}

@@ -59,7 +59,14 @@ tableBaseline <- plotData %>%
 print(tableBaseline)
 ```
 
-![Rendered baseline table by treatment group, showing median and interquartile range for elevation, slope, soil pH, and cover in control, nitrogen, and nitrogen-plus-phosphorus quadrats, with an overall column.](/assets/figures/gtsummary-1.svg)
+| Characteristic | Overall | Control | Nitrogen | Nitrogen + P |
+| --- | --- | --- | --- | --- |
+| Elevation (m) | 1,464 (1,315, 1,581) | 1,487 (1,282, 1,562) | 1,544 (1,370, 1,600) | 1,389 (1,252, 1,570) |
+| Slope (degrees) | 11.5 (9.6, 14.1) | 11.7 (10.0, 14.0) | 11.4 (9.3, 14.7) | 11.4 (9.8, 14.0) |
+| Soil pH | 5.80 (5.47, 6.03) | 5.87 (5.46, 6.09) | 5.70 (5.33, 5.93) | 5.86 (5.65, 6.03) |
+| Cover (%) | 49 (44, 55) | 44 (39, 48) | 49 (45, 54) | 56 (51, 60) |
+
+*Table 1. Baseline characteristics by treatment: median (interquartile range), built with `tbl_summary()` and `add_overall()`.*
 
 `tbl_summary()` infers variable types: continuous variables get a median with quartiles, categorical variables get counts and percentages, and missing values appear in their own row rather than vanishing. The `by` argument splits columns by treatment, `add_overall()` appends the pooled column, and labels come from the `label` argument or from labelled attributes if your data carry them. When the data change, rerunning the pipeline rebuilds the whole table; `inline_text()` can pull individual numbers from the table object into the manuscript text, so the sentence and the table are guaranteed to agree.
 

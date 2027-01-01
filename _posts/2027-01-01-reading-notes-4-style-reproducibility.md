@@ -17,9 +17,48 @@ Pipelines and ggplot2 layers follow the same visual logic. Each step sits on its
 
 Naming shows why one convention must rule a project. The tidyverse guide recommends snake case, nouns for objects, verbs for functions, dots reserved for S3 methods. Google uses capitalised camel case for functions and a leading dot for private ones. This series uses lower camel case for objects, a house convention differing from both. None is inherently correct; mixing them is, because readers then wonder whether naming differences signal meaning differences. Document the choice and enforce it with tools.
 
-![The same analysis code before and after consistent formatting](/assets/figures/reading-notes-4-1.svg)
+The contrast is easier to see in code than in a picture. Before formatting, the analysis works once and resists every later edit:
 
-*Figure 1. Formatting as an interface: the same grouped summary written as a cramped one-liner and as a spaced, one-step-per-line pipeline. The logic is identical; only the second version can be reviewed, diffed, and safely edited.*
+```r
+x=read.csv('data.csv')
+y<-subset(x,cover>50)
+plot(y$cover,y$height)
+for(i in 1:nrow(y)){print(i)}
+z = aggregate(cover~treatment,x,mean)
+print(z)
+write.csv(z,'out.csv')
+# done
+```
+
+After formatting, the same steps are named, spaced, and piped one step per line:
+
+```r
+
+library(readr)
+library(dplyr)
+library(ggplot2)
+library(magrittr)
+
+plotData <- read_csv("data/quadrat-survey.csv")
+
+highCover <- plotData %>%
+  filter(cover > 50)
+
+coverPlot <- ggplot(highCover, aes(x = cover, y = height)) +
+  geom_point()
+
+coverSummary <- plotData %>%
+  group_by(treatment) %>%
+  summarise(
+    meanCover = mean(cover),
+    .groups = "drop")
+
+print(coverPlot)
+print(coverSummary)
+sessionInfo()
+```
+
+*Listing 1. Formatting as an interface: the same grouped summary written as cramped one-liners and as a spaced, one-step-per-line pipeline. The logic is identical; only the second version can be reviewed, diffed, and safely edited.*
 
 ## Where Google deliberately differs
 
@@ -72,9 +111,24 @@ print(projectFiles)
 print(head(sessionRecord, n = 5))
 ```
 
-![A reproducible project structure from raw data to report](/assets/figures/reading-notes-4-2.svg)
+A minimal project layout makes that pipeline concrete:
 
-*Figure 2. A minimal reproducible project: raw data kept read-only, numbered scripts run in order, figures and reports regenerated into an output folder, and session information recorded with the results.*
+```text
+quadrat-project/
+├── data-raw/
+│   └── quadrat-survey.csv   # read-only, never overwritten
+├── scripts/
+│   ├── 01-import.R          # explicit column types
+│   ├── 02-tidy.R            # one row per quadrat
+│   ├── 03-analysis.R        # model and effects
+│   └── 04-figures.R         # ggplot2 layers
+├── output/
+│   ├── figures/
+│   └── report.html          # numbers taken from objects
+└── renv.lock                # package versions recorded
+```
+
+*Listing 2. A minimal reproducible project: raw data kept read-only, numbered scripts run in order, figures and reports regenerated into an output folder, and package versions recorded in a lockfile. No saved workspace, no hand-copied numbers.*
 
 Asking for help follows the same discipline. A minimal reproducible example contains the smallest data and code that still show the problem, the full error message rather than its last line, and session information describing the environment. That package of evidence respects the helper's time and, just as often, reveals the answer during its own construction, because stripping an analysis down to the failing step usually exposes whether the cause is data shape, a masked function, or an assumption about types. Error messages written by the analyst deserve equal care: state what was expected, what was received, and where, so the next person can fix the input instead of guessing.
 
