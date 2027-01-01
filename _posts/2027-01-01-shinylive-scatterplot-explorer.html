@@ -246,7 +246,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p>The app below is running entirely in your browser. The first load takes a while, because the browser downloads the WebAssembly build of R and the packages; after that, changing inputs re-runs the R code locally in the tab. Try switching iris to petal length against petal width, then diamonds to carat against price coloured by clarity.</p>
 <iframe src="/apps/scatter-explorer/" title="Scatterplot explorer: iris and diamonds" style="width:100%;height:820px;border:1px solid var(--border, #8884);border-radius:8px;" loading="lazy">
 </iframe>
-<p>If the embedded frame is cramped on a small screen, open the app on its own page: <a href="./apps/scatter-explorer/">Scatterplot explorer</a>.</p>
+<p>If the embedded frame is cramped on a small screen, open the app on its own page: <a href="/apps/scatter-explorer/">Scatterplot explorer</a>.</p>
 <h2 id="what-this-is-good-for-and-what-it-is-not" class="anchored">What this is good for, and what it is not</h2>
 <p>shinylive fits teaching material, package demos, and small data explorers — exactly the kind of thing a personal site wants to publish without paying for or maintaining a server. The trade-offs are equally clear. The first load is heavy. Only packages with WebAssembly builds are available, so an app depending on a package without one will not export cleanly. And because everything runs on the visitor’s machine, there is nowhere to keep secrets, API keys, or a database connection; the app code and data are delivered to the browser.</p>
 <p>For an explorer built on public example data, none of those limits bite. Two static scatterplots became a small tool a reader can interrogate, hosted as files on a static site.</p>
