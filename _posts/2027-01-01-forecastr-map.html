@@ -61,16 +61,10 @@ div.sourceCode
 pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
 }
 </style>
-<style>article img{max-width:100%;height:auto}article figure{margin:18px 0}article figcaption{color:var(--muted);font-size:13.5px;margin-top:6px}</style>
-
-
-
-
-
-
-<p>A single precipitation map answers one question: where will it rain or snow? The next questions arrive immediately. How cold will it be, and where is the freezing line? Is the wind strong enough to matter? What is the air quality, and how much water is the atmosphere pulling back from the surface? <a href="https://github.com/NorthViz/forecastR_map">forecastR_map</a> is a small R project built around that sequence of questions. One script downloads public forecast data and draws seven 24-hour forecast maps for the United States — precipitation, mean, maximum and minimum temperature, wind, PM2.5, and potential evaporation — all in the same layout, over the same terrain basemap, so the maps can be read side by side.</p>
-<p>The example figures in this post come from the 00 UTC GFS run of 1 January 2027, covering 12 UTC on 1 January to 12 UTC on 2 January 2027. The figures are served directly from the project repository, so the post always shows the latest committed example set.</p>
-<h2 id="what-the-project-produces" class="anchored">What the project produces</h2>
+<p>This started as one precipitation map. I wanted a decent-looking 24-hour rain and snow forecast for the US, drawn in R, with the data pulled straight off the network so I would never have to go hunting for files before running it. That part worked fine. Then I kept looking at the map and asking the obvious follow-ups. Rain is one thing, but how cold is it going to be? Where exactly is the freezing line? Is that wind in Southern California actually strong, or does it just look that way?</p>
+<p>So the one map became seven: precipitation, mean temperature, maximum temperature, minimum temperature, wind, PM2.5, and potential evaporation. Same layout, same basemap, same legend corner on every one. The project is <a href="https://github.com/NorthViz/forecastR_map">forecastR_map</a>, and everything below comes out of a single script, <code>scripts/forecastR-map.R</code>.</p>
+<p>The figures here are from the 00 UTC GFS run on 1 January 2027, covering 12 UTC that day to 12 UTC on 2 January. I originally asked for the 06 UTC cycle, but it had not been published yet when I ran the script, which is the sort of thing you only find out from a 404. The images are linked from the repository rather than copied into this post, so if I commit a newer set of examples, this page quietly picks them up.</p>
+<h2 id="whats-in-the-set" class="anchored">What’s in the set</h2>
 <div class="cell">
 <details class="code-fold">
 <summary>Show code</summary>
@@ -145,23 +139,20 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </table>
 </div>
 </div>
-<p>Everything is downloaded from the network at run time. There are no large data files to prepare by hand: the script fetches the forecast fields it needs, caches them under a dated folder, and reuses the cache on later runs for the same forecast cycle.</p>
-<h2 id="one-layout-for-every-map" class="anchored">One layout for every map</h2>
-<p>United States maps have a familiar layout problem. Alaska and Hawaii belong on the map, but at their true position and scale they either shrink the contiguous states into a corner or stretch the page beyond usefulness. The convention used by the <a href="https://usmap.dev/">usmap</a> package — and by most national weather maps — is to draw Alaska and Hawaii as shifted insets at the lower left, smaller than life and clearly not to scale.</p>
-<p>forecastR_map follows that convention, but implements it directly with sf and terra rather than depending on a mapping package. Each region is projected in its own Lambert conformal conic projection, then Alaska and Hawaii are scaled and translated into the empty ocean space at the lower left. The important detail is that the insets carry real data: the forecast fields and the terrain basemap are drawn for Alaska and Hawaii too, not just their outlines.</p>
-<p>Three other layout choices are shared by all seven maps:</p>
-<ul>
-<li>A DEM hillshade basemap, derived from WorldClim 2.1 elevation, sits under the forecast colours. Terrain explains a lot of weather — rain shadows, cold pools, downslope wind — and a faint hillshade lets the reader see that context without competing with the data.</li>
-<li>State boundaries and major-city labels give geographic reference without turning the map into an atlas page.</li>
-<li>Legends sit at the lower right, clear of the land area, with left-aligned labels on a fully transparent background. A legend that covers Florida or floats in a white box is a small thing, but it is the kind of small thing readers notice on every map.</li>
-</ul>
-<h2 id="data-sources" class="anchored">Data sources</h2>
-<p>Precipitation, temperature, wind, and potential evaporation come from the NOAA Global Forecast System (GFS) at 0.25 degree resolution, downloaded as GRIB2 through the NOMADS GRIB filter. The filter matters: instead of downloading whole forecast files, the script requests only the variables, levels, and geographic subregion it needs, which keeps each download small.</p>
-<p>PM2.5 is the exception. GFS does not carry particulate matter, so the air-quality map uses Copernicus Atmosphere Monitoring Service (CAMS) forecasts served by the Open-Meteo Air Quality API. The script batch-samples the API on a regular grid — finer over Hawaii, coarser over Alaska — and interpolates the samples into a smooth field. That makes the PM2.5 map a model field at coarser effective resolution than the GFS maps, not a map of station measurements, and the figure should be read that way.</p>
-<p>State boundaries come from the PublicaMundi MappingAPI GeoJSON, and elevation for the hillshade comes from WorldClim 2.1 at 30 arc-second resolution, downloaded and cached on first run.</p>
-<h2 id="the-seven-maps" class="anchored">The seven maps</h2>
+<p>Nothing needs to be downloaded by hand beforehand. The script fetches what it needs, caches it in a dated folder, and reuses the cache if you run it again for the same cycle. That cache has saved me more than once while fiddling with legend positions, which I did a lot of. More on that below.</p>
+<h2 id="alaska-hawaii-and-the-empty-ocean" class="anchored">Alaska, Hawaii, and the empty ocean</h2>
+<p>Anyone who has drawn a US map knows the problem. Put Alaska and Hawaii where they really are, at their real size, and the contiguous states shrink into a corner. Leave them off and somebody will rightly complain.</p>
+<p>The usual fix, the one the <a href="https://usmap.dev/">usmap</a> package uses, is to shrink both states and tuck them into the empty ocean at the lower left. I copied that layout but did the shifting myself with sf and terra instead of taking on another dependency. Each region gets its own Lambert conformal conic projection first, then Alaska and Hawaii are scaled down and moved.</p>
+<p>One thing I was stubborn about: the insets had to carry actual data. Plenty of maps draw Alaska and Hawaii as bare outlines, which always looks like an afterthought. Here the forecast fields and the terrain shading are drawn in the insets too. Hawaii had rain in this run and you can see it. Alaska crossing the 180° meridian caused a striping artifact in the temperature maps at one point; that took a while to track down, and it is the kind of bug you only notice because the inset is real.</p>
+<p>Underneath everything sits a hillshade made from WorldClim elevation. I like having the terrain there. It explains things the colours alone don’t, like why precipitation stops where it does along a mountain front. The shading is kept faint on purpose. The moment it starts competing with the data, it has to go.</p>
+<p>The legend lives at the lower right. Getting it there took three rounds: first it sat too high and covered part of Florida, then there was a slab of empty space underneath it, and the labels were centred when they should have been left-aligned. The background is fully transparent now, no white box. Small stuff, but you stare at it on every single map, so it is worth fixing properly.</p>
+<h2 id="where-the-data-comes-from" class="anchored">Where the data comes from</h2>
+<p>Precipitation, temperature, wind, and evaporation are all NOAA GFS at 0.25°, pulled as GRIB2 through the NOMADS GRIB filter. The filter is the useful part. Instead of downloading whole forecast files, which are enormous, you ask for specific variables, levels, and a bounding box, and the server sends just that slice.</p>
+<p>PM2.5 does not exist in GFS, so that map comes from somewhere else: CAMS forecasts, served through the Open-Meteo Air Quality API. There is no gridded file to download from that API, only point queries, so the script samples a regular grid of points (denser over Hawaii, sparser over Alaska) and interpolates. It works, but be honest about what you are looking at: a smooth model field, coarser than the GFS maps, not station readings. I picked PM2.5 concentration rather than an air quality index because the concentration means the same thing everywhere, while index scales change at every border.</p>
+<p>State boundaries are a GeoJSON from the PublicaMundi MappingAPI. Elevation is WorldClim 2.1 at 30 arc-seconds, downloaded once and cached.</p>
+<h2 id="the-maps" class="anchored">The maps</h2>
 <h3 id="precipitation" class="anchored">Precipitation</h3>
-<p>Precipitation is classified into rain, sleet, and snow areas, with the 0 °C isotherm drawn over the top. The classification is what makes this more useful than a plain rainfall total: the same 10 mm means a wet commute, an ice problem, or a snow day depending on which side of the freezing line it falls.</p>
+<p>The total is split into rain, sleet, and snow, with the 0 °C line drawn over the top. That split is the whole point. Ten millimetres of rain is a wet drive home; ten millimetres as sleet is a different day entirely. In this run Southern California was getting a proper soaking and the snow was up in the interior West, which is roughly what you would expect for New Year’s Day.</p>
 <div id="fig-precipitation" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig">
 <div aria-describedby="fig-precipitation-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -172,8 +163,9 @@ Figure&nbsp;1: 24-hour precipitation forecast, classified as rain, sleet, and sn
 </figcaption>
 </figure>
 </div>
-<h3 id="temperature-mean-maximum-and-minimum" class="anchored">Temperature: mean, maximum, and minimum</h3>
-<p>The three temperature maps summarise 3-hourly 2 m temperature fields over the 24-hour period. Mean temperature describes the day as a whole; maximum and minimum describe its extremes, which is usually what people actually plan around. Keeping all three in the same colour scale and layout makes the diurnal range visible at a glance — compare the interior West on the maximum and minimum maps.</p>
+<h3 id="temperature-three-ways" class="anchored">Temperature, three ways</h3>
+<p>These come from the 3-hourly 2 m temperature fields, summarised over the 24 hours. Mean temperature is fine for describing the day, but nobody plans around a mean. The maximum and minimum are the numbers people actually check, so all three are in the set, on the same colour scale so you can flip between them.</p>
+<p>There was a bug here early on that I am slightly embarrassed about. The temperature field, as terra read it, was already in Celsius, and my script subtracted 273.15 anyway. Everything came out as snow. It was an easy fix once spotted, but it is a good reminder to actually look at the numbers before trusting the picture.</p>
 <div id="fig-temperature-mean" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig">
 <div aria-describedby="fig-temperature-mean-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -205,7 +197,7 @@ Figure&nbsp;4: 24-hour minimum 2 m temperature forecast.
 </figure>
 </div>
 <h3 id="wind" class="anchored">Wind</h3>
-<p>Wind speed is drawn as filled contours with arrows pointing downwind, taken at the middle of the 24-hour period. Speed alone would hide the pattern that matters — whether air is flowing onshore, downslope, or around a low — so the arrows carry the direction while the colour carries the strength.</p>
+<p>Speed as filled contours, arrows pointing downwind, taken from the middle of the 24-hour window rather than averaged over it. Averaging wind over a day tends to wash out exactly the features you care about. The arrows matter as much as the colour. Onshore flow, downslope flow, air wrapping around a low: none of that is visible from speed alone.</p>
 <div id="fig-wind" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig">
 <div aria-describedby="fig-wind-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -217,7 +209,7 @@ Figure&nbsp;5: 10 m wind forecast: speed as filled contours, direction as downwi
 </figure>
 </div>
 <h3 id="pm2.5" class="anchored">PM2.5</h3>
-<p>PM2.5 concentration is shown as a 24-hour mean in micrograms per cubic metre. PM2.5 is a useful choice for a national map because the concentration itself is comparable everywhere, even though national air-quality index scales differ. On a quiet winter day most of the country sits in a narrow low range, and the map is mostly a lesson in how clean the air is away from cities and stagnant valleys.</p>
+<p>A quiet winter day, mostly. Most of the country sits between 5 and 15 µg/m³, with a bit more around New York. This is the map I expect to be most useful on bad days rather than good ones. When smoke or a stagnant valley pushes concentrations up, a national picture at a glance is worth having, even a coarse one.</p>
 <div id="fig-pm25" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig">
 <div aria-describedby="fig-pm25-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -229,14 +221,14 @@ Figure&nbsp;6: 24-hour mean PM2.5 forecast from CAMS via the Open-Meteo Air Qual
 </figure>
 </div>
 <h3 id="potential-evaporation" class="anchored">Potential evaporation</h3>
-<p>Potential evaporation is the map most readers will not have seen before. The GFS potential evaporation rate field (PEVPR) is an energy flux in W/m²; dividing by the latent heat of vaporisation (2.45 MJ/kg) converts it to a water depth per day:</p>
+<p>This is the odd one out, and honestly the one I find most interesting. GFS carries a potential evaporation rate field, PEVPR, but it is an energy flux in W/m², which is not how anyone thinks about evaporation. Divide by the latent heat of vaporisation and it becomes millimetres of water per day:</p>
 <div class="cell">
 <details class="code-fold">
 <summary>Show code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>evapMmPerDay <span class="ot">&lt;-</span> pevprWattsPerM2 <span class="sc">*</span> <span class="dv">86400</span> <span class="sc">/</span> <span class="dv">2450000</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 </div>
-<p>The legend is shortened to “Poten. evap. (mm/d)” so it stays inside its corner. One caveat is worth stating plainly: this is potential evaporation under the model’s surface scheme, not actual evapotranspiration and not a Penman–Monteith reference ET. It describes how much water the atmosphere could take, which is exactly the quantity that matters for thinking about drying, irrigation demand, and fire weather.</p>
+<p>The legend says “Poten. evap. (mm/d)” because the full label would not fit in its corner, and I was not moving the legend again. One caveat, because it matters: this is potential evaporation from the model’s surface scheme. It is not actual evapotranspiration, and it is not a Penman–Monteith reference ET either. It tells you how much water the atmosphere could take, which is still a useful thing to know if you care about drying soils, irrigation, or fire weather.</p>
 <div id="fig-evaporation" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig">
 <div aria-describedby="fig-evaporation-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -247,8 +239,8 @@ Figure&nbsp;7: 24-hour mean potential evaporation forecast, converted from the G
 </figcaption>
 </figure>
 </div>
-<h2 id="running-it" class="anchored">Running it</h2>
-<p>The whole set is produced by one script, <code>scripts/forecastR-map.R</code>. Open the project in RStudio so the working directory is the project root, set the forecast date and model cycle at the top, and run it:</p>
+<h2 id="running-it-yourself" class="anchored">Running it yourself</h2>
+<p>Open the project in RStudio so the working directory is the project root, set the date and cycle at the top of the script, and run it. That is genuinely all there is to it.</p>
 <div class="cell">
 <details class="code-fold">
 <summary>Show code</summary>
@@ -263,10 +255,11 @@ Figure&nbsp;7: 24-hour mean potential evaporation forecast, converted from the G
 <span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>initCycle <span class="ot">&lt;-</span> <span class="dv">0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 </div>
-<p>Each figure is shown with <code>print</code> and saved under <code>figures/</code> as both PNG and SVG. The code follows a consistent house style: scripts start with a blank line, packages are loaded together at the top, pipelines use <code>%&gt;%</code>, variables use lowerCamelCase, and exporting is written out explicitly rather than hidden inside a helper.</p>
-<h2 id="what-it-is-and-what-it-is-not" class="anchored">What it is, and what it is not</h2>
-<p>forecastR_map is a visualisation project, not a forecast service. It draws one model run at a time, for one 24-hour window, and the example figures are a snapshot rather than a live feed. The PM2.5 field is coarser than the GFS fields, the Alaska and Hawaii insets are deliberately not to scale, and potential evaporation is a model diagnostic rather than a measurement.</p>
-<p>Within those limits, the project does the job it was built for: seven comparable national maps from public data, in one script, with a layout that stays out of the data’s way. The code and the example figures are on GitHub: <a href="https://github.com/NorthViz/forecastR_map">NorthViz/forecastR_map</a>.</p>
+<p>Each map is printed and also saved to <code>figures/</code> as PNG and SVG. The SVG files embed the raster, which makes them bigger than I would like, but the alternative was a vector file with tens of thousands of little tiles in it, and that was worse.</p>
+<p>A note on the code style, since it is visible in the repository: scripts start with a blank line, packages load together at the top, pipelines use <code>%&gt;%</code>, names are lowerCamelCase. That is just how I write R. If you fork it, change whatever you like.</p>
+<h2 id="limits-before-anyone-asks" class="anchored">Limits, before anyone asks</h2>
+<p>This is not a forecast service. It draws one model run, for one 24-hour window, when you run it. There is no live feed and no archive. The PM2.5 map is coarser than the rest, Alaska and Hawaii are deliberately not to scale, and the evaporation number is a model diagnostic, not a measurement.</p>
+<p>What it does do is turn a pile of public forecast data into seven maps you can actually read, from one script, without any manual data wrangling in between. That was the itch. Code and example figures are here: <a href="https://github.com/NorthViz/forecastR_map">NorthViz/forecastR_map</a>. If you run it and something breaks, an issue on the repository is the fastest way to reach me.</p>
 <h2 id="references" class="anchored">References</h2>
 <ul>
 <li>National Centers for Environmental Prediction. <em>Global Forecast System (GFS).</em> NOAA. <a href="https://www.ncei.noaa.gov/products/weather-climate-models/global-forecast" class="uri">https://www.ncei.noaa.gov/products/weather-climate-models/global-forecast</a></li>
@@ -758,7 +751,3 @@ Figure&nbsp;7: 24-hour mean potential evaporation forecast, converted from the G
     }
   });
   </script>
-
-
-
-
