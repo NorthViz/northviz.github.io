@@ -1,0 +1,2 @@
+(function(){var t=localStorage.getItem('theme');if(t){document.documentElement.dataset.theme=t}else if(matchMedia('(prefers-color-scheme: dark)').matches){document.documentElement.dataset.theme='dark'}})();
+document.addEventListener('DOMContentLoaded',function(){var b=document.getElementById('themeToggle');function icon(){b.textContent=document.documentElement.dataset.theme==='dark'?'☀':'☾'}icon();b.onclick=function(){var d=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=d;localStorage.setItem('theme',d);icon()}});
