@@ -1,0 +1,44 @@
+name: Build shinylive app
+
+on:
+  push:
+    paths:
+      - "apps-src/**"
+      - ".github/workflows/shinylive.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: "release"
+          use-public-rspm: true
+
+      - name: Install shinylive
+        run: |
+          install.packages("shinylive")
+        shell: Rscript {0}
+
+      - name: Export app to static files
+        run: |
+          shinylive::export("apps-src/scatter-explorer", "apps/scatter-explorer")
+        shell: Rscript {0}
+
+      - name: Commit exported app
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add apps/scatter-explorer
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+          else
+            git commit -m "Build shinylive scatterplot explorer [skip ci]"
+            git push
+          fi
