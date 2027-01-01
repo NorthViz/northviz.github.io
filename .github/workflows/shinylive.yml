@@ -13,6 +13,9 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      R_KEEP_PKG_SOURCE: yes
     steps:
       - uses: actions/checkout@v4
 
@@ -21,13 +24,14 @@ jobs:
           r-version: "release"
           use-public-rspm: true
 
-      - name: Install shinylive
+      - name: Install shinylive and app dependencies
         run: |
-          install.packages("shinylive")
+          install.packages(c("shinylive", "shiny", "ggplot2"))
         shell: Rscript {0}
 
       - name: Export app to static files
         run: |
+          shinylive::assets_download()
           shinylive::export("apps-src/scatter-explorer", "apps/scatter-explorer")
         shell: Rscript {0}
 
