@@ -75,3 +75,22 @@ article th:nth-child(2),article td:nth-child(2){background:color-mix(in srgb,var
 footer.site{margin-top:70px;border-top:1px solid var(--line);padding:26px 0 42px;color:var(--muted);font-size:14px}
 .foot{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;width:100%}
 @media(max-width:640px){.hero{padding-top:48px}.hero h1{font-size:38px}article h1{font-size:30px}.nav nav a.hideS{display:none}body{font-size:16px}}
+
+/* Quarto-rendered posts */
+details.code-fold{margin:18px 0}
+details.code-fold>summary{cursor:pointer;display:inline-block;border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:999px;padding:3px 14px;font-size:12.5px;font-weight:700;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;list-style:none}
+details.code-fold>summary::-webkit-details-marker{display:none}
+details.code-fold>summary:hover{color:var(--accent);border-color:var(--accent)}
+details.code-fold[open]>summary{margin-bottom:10px}
+details.code-fold pre{margin:0}
+.cell-output pre{background:transparent;border:1px dashed var(--line);color:var(--muted);margin:10px 0}
+.cell-output-display{overflow-x:auto;margin:18px 0 8px}
+.cell-output-display .plotly{border:1px solid var(--line);border-radius:14px;background:#fff;box-shadow:var(--shadow)}
+article .gt_table{color:var(--text)}
+html[data-theme=dark] article .gt_table{color:var(--text)}
+html[data-theme=dark] article .gt_table .gt_col_heading,html[data-theme=dark] article .gt_table .gt_row,html[data-theme=dark] article .gt_table .gt_footnotes,html[data-theme=dark] article .gt_table .gt_sourcenotes{color:var(--text)!important;border-color:var(--line)!important}
+code.sourceCode .fu{color:var(--accent2);font-weight:600}
+code.sourceCode .st{color:var(--amber)}
+code.sourceCode .dv,code.sourceCode .fl,code.sourceCode .cn{color:var(--accent)}
+code.sourceCode .at{color:var(--muted)}
+code.sourceCode .sc,code.sourceCode .ot{color:var(--muted)}

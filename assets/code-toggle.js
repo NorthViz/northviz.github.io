@@ -1,5 +1,6 @@
 document.addEventListener('DOMContentLoaded', function () {
   document.querySelectorAll('article table').forEach(function (table) {
+    if (table.classList.contains('gt_table')) return;
     if (table.parentNode.classList.contains('table-wrap')) return;
     var wrap = document.createElement('div');
     wrap.className = 'table-wrap';
@@ -7,6 +8,7 @@ document.addEventListener('DOMContentLoaded', function () {
     wrap.appendChild(table);
   });
   document.querySelectorAll('article pre').forEach(function (pre) {
+    if (pre.closest('details.code-fold') || pre.closest('.cell-output')) return;
     var code = pre.querySelector('code');
     var isText = code && /language-text/.test(code.className);
     var noun = isText ? 'text' : 'code';
